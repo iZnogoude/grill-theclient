@@ -1,0 +1,42 @@
+# grill-theclient en production, derrière un proxy (nginx-proxy-manager ou autre) qui
+# rejoint le service par son nom sur un réseau Docker partagé. Aucun port publié.
+#
+# Dans le dossier de déploiement, à côté de ce fichier :
+#   .env            VERSION, RESEAU_PROXY, ORIGINE, NTFY_URL (rien de secret)
+#   secrets/ntfy_jeton   jeton ntfy (600), facultatif : sinon NTFY_URL vide
+#   donnees/        questionnaires et réponses (700, uid 1000), à sauvegarder
+#   entree/         dépôt temporaire des fichiers à publier (deploiement/distant.sh)
+services:
+  grill:
+    image: grill-theclient:${VERSION:?VERSION manquante}
+    container_name: grill-theclient
+    user: "1000:1000"
+    environment:
+      CONFIANCE_PROXY: "1"
+      ORIGINE: ${ORIGINE:?ORIGINE manquante}
+      NTFY_URL: ${NTFY_URL:-}
+      NTFY_JETON_FICHIER: /run/secrets/ntfy_jeton
+      PURGE_JOURS: "30"
+    secrets: [ntfy_jeton]
+    volumes:
+      - ./donnees:/donnees
+      - ./entree:/entree:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 100
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    networks: [proxy]
+
+secrets:
+  ntfy_jeton:
+    file: ./secrets/ntfy_jeton
+
+networks:
+  proxy:
+    name: ${RESEAU_PROXY:?RESEAU_PROXY manquant}
+    external: true

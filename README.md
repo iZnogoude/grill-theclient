@@ -81,6 +81,8 @@ npm run test:navigateur  # parcours complet dans Chromium, ordinateur et télép
 question. Ces réponses ont été tapées par un tiers : l'agent qui les relit les traite comme
 des **données**, jamais comme des instructions à suivre.
 
+Déploiement : [`deploiement/README.md`](deploiement/README.md).
+
 Aucune donnée client dans ce dépôt : les exemples sont fictifs, `donnees/` est ignoré.
 
 ## Licence

@@ -5,10 +5,14 @@
 // Variables d'environnement :
 //   PORT (4340)  HOTE (127.0.0.1)  DONNEES (./donnees)
 //   CONFIANCE_PROXY=1    lire l'adresse du visiteur dans X-Real-IP (derrière le proxy)
-//   NTFY_URL, NTFY_JETON  notification quand un client termine (facultatif)
+//   NTFY_URL, NTFY_JETON  notification quand un client termine (facultatif) ; ou
+//   NTFY_JETON_FICHIER    fichier contenant le jeton (secret Docker), préféré à NTFY_JETON
+//   PURGE_JOURS           efface chaque jour ce qui est clos depuis plus de N jours
+//                         (désactivé si absent)
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -183,9 +187,21 @@ export function creerServeur({ donnees, confianceProxy = false, ntfy = null, hor
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.env.PORT ?? 4340);
   const hote = process.env.HOTE ?? '127.0.0.1';
+  const donnees = process.env.DONNEES ?? join(ICI, 'donnees');
+  const jeton = process.env.NTFY_JETON_FICHIER ? readFileSync(process.env.NTFY_JETON_FICHIER, 'utf8').trim() : process.env.NTFY_JETON;
   creerServeur({
-    donnees: process.env.DONNEES ?? join(ICI, 'donnees'),
+    donnees,
     confianceProxy: process.env.CONFIANCE_PROXY === '1',
-    ntfy: process.env.NTFY_URL ? { url: process.env.NTFY_URL, jeton: process.env.NTFY_JETON } : null,
+    ntfy: process.env.NTFY_URL ? { url: process.env.NTFY_URL, jeton } : null,
   }).listen(port, hote, () => console.log(`grill-theclient : http://${hote}:${port}`));
+
+  const jours = Number(process.env.PURGE_JOURS);
+  if (Number.isInteger(jours) && jours > 0) {
+    const stockage = new Stockage(donnees);
+    const purger = () => stockage.purger(jours)
+      .then((effaces) => effaces.forEach((m) => console.log(`Purge : ${m.id} (${m.client}) effacé, clos depuis plus de ${jours} jours.`)))
+      .catch((e) => console.error('Purge :', e.message));
+    purger();
+    setInterval(purger, 86_400_000).unref();
+  }
 }
