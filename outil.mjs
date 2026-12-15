@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // grill-theclient — administration des questionnaires, en ligne de commande sur le serveur (jamais par le réseau).
 //
-//   node outil.mjs publier <fichier.md> --client <nom> [--jours 15] [--charte charte.json]
+//   node outil.mjs publier <fichier.md> --client <nom> [--jours 15] [--charte charte.json] [--tutoiement]
 //   node outil.mjs liste
 //   node outil.mjs lire <id>                     le Markdown, réponses écrites sous chaque question
 //   node outil.mjs prolonger <id> --jours <n>    repousse la date limite de n jours à partir d'aujourd'hui
@@ -50,11 +50,11 @@ const commandes = {
       const f = resolve(o.charte);
       charte = { dossier: dirname(f), contenu: JSON.parse(await readFile(f, 'utf8')) };
     }
-    const { id, jeton } = await stockage.publier({ fichier: resolve(fichier), client: o.client, jours: Number(o.jours ?? 15), charte });
+    const { id, jeton } = await stockage.publier({ fichier: resolve(fichier), client: o.client, jours: Number(o.jours ?? 15), charte, tutoiement: o.tutoiement === true });
     const meta = await stockage.meta(id);
     console.log(`Questionnaire publié : ${meta.titre}`);
     console.log(`Client : ${meta.client}   identifiant : ${id}`);
-    console.log(`Valable jusqu'au ${dateFr(meta.expire)}`);
+    console.log(`Valable jusqu'au ${dateFr(meta.expire)}${meta.tutoiement ? '   (textes de la page au tutoiement)' : ''}`);
     console.log('\nLien à envoyer au client (affiché une seule fois, il n\'est enregistré nulle part) :');
     console.log(`${ORIGINE}/q/${id}#${jeton}`);
   },

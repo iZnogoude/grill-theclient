@@ -30,9 +30,14 @@ indépendant, sans lien avec l'auteur des skills.
 
 Celui de `to-questionnaire` : `#` titre, en-tête (Purpose, From, To…), `## Context`,
 `## How to answer`, des `##` par thème, une `###` par question, la réponse sous `>`.
-Les libellés du gabarit sont affichés en français. Deux ajouts, qui laissent le fichier
-lisible comme un document ordinaire : des choix (`- [ ] …`) et des images
-(`![légende](fichier.png)`).
+Les libellés du gabarit sont affichés en français. Trois ajouts, qui laissent le fichier
+lisible comme un document ordinaire :
+
+- `- [ ] …` : choix multiples, des cases à cocher ;
+- `- ( ) …` : choix unique, une seule réponse retenue (le serveur refuse les autres) ;
+- `![légende](fichier.png)` : une image affichée avec la question.
+
+`lire` remet les réponses dans le même fichier : `[x]` ou `(x)` devant les choix retenus.
 
 Le client peut aussi répondre « Je ne sais pas » ou « On en parle de vive voix ».
 
@@ -48,7 +53,7 @@ Le lien expire (15 jours par défaut, prolongeable). « J'ai terminé » fige le
 ## Administration (sur le serveur, jamais par le réseau)
 
 ```bash
-node outil.mjs publier questions.md --client nom-du-client [--jours 15] [--charte charte.json]
+node outil.mjs publier questions.md --client nom-du-client [--jours 15] [--charte charte.json] [--tutoiement]
 node outil.mjs liste
 node outil.mjs lire <id>
 node outil.mjs prolonger <id> --jours 7
@@ -57,7 +62,9 @@ node outil.mjs purger [--jours 30] [--appliquer]
 ```
 
 Le lien n'est affiché qu'une fois, à la publication. `charte.json` : nom, logo et couleurs
-(`fond`, `texte`, `accent`) du client ; voir `exemples/`.
+(`fond`, `texte`, `accent`) ; voir `exemples/`. Les textes de la page (« Vos réponses sont
+enregistrées… ») sont au vouvoiement, au tutoiement avec `--tutoiement`, à accorder avec le ton
+des questions.
 
 ## Serveur
 

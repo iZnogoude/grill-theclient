@@ -15,6 +15,43 @@ const enAttente = new Map(); // id de question → minuterie
 const enEchec = new Set();
 let lectureSeule = false;
 
+// Textes fixes de la page, au vouvoiement (par défaut) ou au tutoiement (option --tutoiement).
+const TEXTES = {
+  vous: {
+    enregistre: 'Toutes vos réponses sont enregistrées',
+    clos: 'Ce questionnaire est clos : vos dernières modifications n\'ont pas pu être enregistrées.',
+    plusieurs: 'Cochez ce qui convient (plusieurs réponses possibles)',
+    une: 'Choisissez une réponse',
+    reponse: 'Votre réponse',
+    merci: (d) => `Merci ! Vos réponses ont été envoyées le ${d}. Vous pouvez les relire ci-dessous.`,
+    echeance: (d) => `À remplir avant le ${d}. Vos réponses sont enregistrées au fur et à mesure : vous pouvez fermer la page et revenir plus tard avec le même lien.`,
+    envoyer: 'Envoyer vos réponses ?',
+    vides: 'Vous pouvez les laisser vides, ou répondre « Je ne sais pas ».',
+    definitif: 'Une fois envoyées, vos réponses ne pourront plus être modifiées.',
+    echec: 'L\'envoi n\'a pas abouti. Vérifiez votre connexion et réessayez.',
+    incomplet: 'Ouvrez le lien reçu par e-mail, en entier et sans le modifier.',
+    expire: 'La date limite est passée ou le lien a été désactivé. Contactez la personne qui vous l\'a envoyé.',
+    invalide: 'Ce lien ne correspond à aucun questionnaire. Vérifiez qu\'il est complet.',
+  },
+  tu: {
+    enregistre: 'Toutes tes réponses sont enregistrées',
+    clos: 'Ce questionnaire est clos : tes dernières modifications n\'ont pas pu être enregistrées.',
+    plusieurs: 'Coche ce qui convient (plusieurs réponses possibles)',
+    une: 'Choisis une réponse',
+    reponse: 'Ta réponse',
+    merci: (d) => `Merci ! Tes réponses ont été envoyées le ${d}. Tu peux les relire ci-dessous.`,
+    echeance: (d) => `À remplir avant le ${d}. Tes réponses sont enregistrées au fur et à mesure : tu peux fermer la page et revenir plus tard avec le même lien.`,
+    envoyer: 'Envoyer tes réponses ?',
+    vides: 'Tu peux les laisser vides, ou répondre « Je ne sais pas ».',
+    definitif: 'Une fois envoyées, tes réponses ne pourront plus être modifiées.',
+    echec: 'L\'envoi n\'a pas abouti. Vérifie ta connexion et réessaie.',
+    incomplet: 'Ouvre le lien reçu par e-mail, en entier et sans le modifier.',
+    expire: 'La date limite est passée ou le lien a été désactivé. Contacte la personne qui te l\'a envoyé.',
+    invalide: 'Ce lien ne correspond à aucun questionnaire. Vérifie qu\'il est complet.',
+  },
+};
+let T = TEXTES.vous;
+
 // ---------- utilitaires ----------
 function el(nom, attrs = {}, ...enfants) {
   const n = document.createElement(nom);
@@ -85,7 +122,7 @@ function majEtat() {
   if (lectureSeule) { etatEnreg.textContent = ''; return; }
   if (enEchec.size) etatEnreg.textContent = 'Connexion perdue : nouvel essai…';
   else if (enAttente.size) etatEnreg.textContent = 'Enregistrement…';
-  else etatEnreg.textContent = 'Toutes vos réponses sont enregistrées';
+  else etatEnreg.textContent = T.enregistre;
   etatEnreg.dataset.etat = enEchec.size ? 'echec' : enAttente.size ? 'attente' : 'ok';
   majProgression();
 }
@@ -116,7 +153,7 @@ function verrouiller(raison) {
   for (const champ of contenu.querySelectorAll('input, textarea, button[data-statut]')) champ.disabled = true;
   const barre = $('.barre-fin');
   if (barre) barre.remove();
-  if (raison === 'clos') contenu.prepend(el('p', { class: 'bandeau', texte: 'Ce questionnaire est clos : vos dernières modifications n\'ont pas pu être enregistrées.' }));
+  if (raison === 'clos') contenu.prepend(el('p', { class: 'bandeau', texte: T.clos }));
   majEtat();
 }
 
@@ -153,12 +190,13 @@ function blocQuestion(q, rang) {
   }
 
   if (q.choix.length) {
-    const groupe = el('fieldset', { class: 'choix' }, el('legend', { texte: 'Cochez ce qui convient (plusieurs réponses possibles)' }));
+    const groupe = el('fieldset', { class: 'choix' }, el('legend', { texte: q.unique ? T.une : T.plusieurs }));
     q.choix.forEach((c, i) => {
       const cid = `${q.id}-c${i}`;
       groupe.append(el('div', { class: 'case' },
-        el('input', { type: 'checkbox', id: cid, checked: r.choix.includes(c), onchange: (e) => {
-          r.choix = e.target.checked ? [...r.choix, c] : r.choix.filter((x) => x !== c);
+        el('input', { type: q.unique ? 'radio' : 'checkbox', name: q.unique ? `${q.id}-choix` : null, id: cid, checked: r.choix.includes(c), onchange: (e) => {
+          if (q.unique) r.choix = e.target.checked ? [c] : [];
+          else r.choix = e.target.checked ? [...r.choix, c] : r.choix.filter((x) => x !== c);
           changer();
         } }),
         el('label', { for: cid, texte: c })));
@@ -172,7 +210,7 @@ function blocQuestion(q, rang) {
   const tid = `${q.id}-r`;
   const zone = el('textarea', { id: tid, rows: 3, maxlength: 10000, oninput: (e) => { r.texte = e.target.value; changer(); } });
   zone.value = r.texte;
-  carte.append(el('label', { class: 'etiquette', for: tid, texte: q.choix.length ? 'Un commentaire ?' : 'Votre réponse' }), zone);
+  carte.append(el('label', { class: 'etiquette', for: tid, texte: q.choix.length ? 'Un commentaire ?' : T.reponse }), zone);
 
   const statuts = el('div', { class: 'statuts', role: 'group', 'aria-label': 'Autres réponses possibles' });
   for (const [v, libelle] of [['nsp', 'Je ne sais pas'], ['oral', 'On en parle de vive voix']]) {
@@ -202,9 +240,9 @@ function afficher() {
   const corps = [el('h1', { texte: qn.titre })];
 
   if (etat === 'termine') {
-    corps.push(el('p', { class: 'bandeau merci' }, `Merci ! Vos réponses ont été envoyées le ${dateFr(termineLe)}. Vous pouvez les relire ci-dessous.`));
+    corps.push(el('p', { class: 'bandeau merci' }, T.merci(dateFr(termineLe))));
   } else {
-    corps.push(el('p', { class: 'echeance', texte: `À remplir avant le ${dateFr(expire)}. Vos réponses sont enregistrées au fur et à mesure : vous pouvez fermer la page et revenir plus tard avec le même lien.` }));
+    corps.push(el('p', { class: 'echeance', texte: T.echeance(dateFr(expire)) }));
   }
 
   for (const b of qn.blocs) {
@@ -228,15 +266,15 @@ function confirmerFin() {
   const qs = donnees.questionnaire.questions;
   const sans = qs.filter((q) => !repondue(reponses[q.id]));
   const dlg = el('dialog', { class: 'confirmation', 'aria-labelledby': 'dlg-t' },
-    el('h2', { id: 'dlg-t', texte: 'Envoyer vos réponses ?' }),
+    el('h2', { id: 'dlg-t', texte: T.envoyer }),
     sans.length
       ? el('div', {}, el('p', { texte: `${sans.length} question${sans.length > 1 ? 's restent' : ' reste'} sans réponse :` }),
         el('ul', {}, sans.map((q) => el('li', {}, el('a', { href: `#${q.id}`, texte: q.titre, onclick: (e) => {
           e.preventDefault(); dlg.close(); $(`#${q.id}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); $(`#${q.id} textarea`)?.focus({ preventScroll: true });
         } })))),
-        el('p', { texte: 'Vous pouvez les laisser vides, ou répondre « Je ne sais pas ».' }))
+        el('p', { texte: T.vides }))
       : el('p', { texte: 'Toutes les questions ont une réponse.' }),
-    el('p', { texte: 'Une fois envoyées, vos réponses ne pourront plus être modifiées.' }),
+    el('p', { texte: T.definitif }),
     el('div', { class: 'actions' },
       el('button', { type: 'button', texte: 'Revenir aux questions', onclick: () => dlg.close() }),
       el('button', { type: 'button', class: 'principal', texte: 'Envoyer mes réponses', onclick: async (e) => {
@@ -251,7 +289,7 @@ function confirmerFin() {
         } catch {
           e.target.disabled = false;
           dlg.querySelector('.erreur')?.remove();
-          dlg.querySelector('.actions').before(el('p', { class: 'erreur', role: 'alert', texte: 'L\'envoi n\'a pas abouti. Vérifiez votre connexion et réessayez.' }));
+          dlg.querySelector('.actions').before(el('p', { class: 'erreur', role: 'alert', texte: T.echec }));
         }
       } })));
   dlg.addEventListener('close', () => dlg.remove());
@@ -261,15 +299,16 @@ function confirmerFin() {
 
 // ---------- démarrage ----------
 async function demarrer() {
-  if (!id || !jeton) return message('Lien incomplet', 'Ouvrez le lien reçu par e-mail, en entier et sans le modifier.');
+  if (!id || !jeton) return message('Lien incomplet', T.incomplet);
   try {
     donnees = await api('/api/ouvrir', {});
   } catch (e) {
-    if (e.code === 410) return message('Questionnaire clos', 'La date limite est passée ou le lien a été désactivé. Contactez la personne qui vous l\'a envoyé.');
+    if (e.code === 410) return message('Questionnaire clos', T.expire);
     if (e.code === 429) return message('Trop de tentatives', 'Réessayez dans quelques minutes.');
-    if (e.code === 404) return message('Lien invalide', 'Ce lien ne correspond à aucun questionnaire. Vérifiez qu\'il est complet.');
+    if (e.code === 404) return message('Lien invalide', T.invalide);
     return message('Questionnaire indisponible', 'Le serveur ne répond pas. Réessayez dans un moment.');
   }
+  if (donnees.tutoiement) T = TEXTES.tu;
   Object.assign(reponses, donnees.reponses);
   appliquerCharte(donnees.charte);
   afficher();

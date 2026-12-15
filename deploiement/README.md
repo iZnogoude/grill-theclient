@@ -54,7 +54,7 @@ Depuis ton poste, par SSH, avec `distant.sh` (voir l'en-tête du script) :
 
 ```bash
 export GRILL_SSH=root@serveur GRILL_DOSSIER=/chemin/du/compose
-deploiement/distant.sh publier ./tour-1 --client nom-du-client
+deploiement/distant.sh publier ./tour-1 --client nom-du-client [--tutoiement]
 deploiement/distant.sh liste
 deploiement/distant.sh lire <id> > reponses.md
 ```

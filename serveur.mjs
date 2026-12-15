@@ -96,6 +96,7 @@ export function creerServeur({ donnees, confianceProxy = false, ntfy = null, hor
       reponses: await stockage.reponses(o.dossier),
       etat: o.etat, expire: o.meta.expire, termineLe: o.meta.termineLe ?? null,
       charte: o.meta.charte,
+      tutoiement: o.meta.tutoiement === true,
     });
   }
 
@@ -107,9 +108,11 @@ export function creerServeur({ donnees, confianceProxy = false, ntfy = null, hor
     const q = doc.questions.find((x) => x.id === corps.question);
     if (!q) return envoyer(res, 400, { erreur: 'question' });
     const r = corps.reponse ?? {};
+    const choix = Array.isArray(r.choix) ? [...new Set(r.choix.filter((c) => q.choix.includes(c)))] : [];
+    if (q.unique && choix.length > 1) return envoyer(res, 400, { erreur: 'choix' });
     const propre = {
       texte: typeof r.texte === 'string' ? r.texte.slice(0, LIMITES.texte) : '',
-      choix: Array.isArray(r.choix) ? [...new Set(r.choix.filter((c) => q.choix.includes(c)))] : [],
+      choix,
       autre: typeof r.autre === 'string' ? r.autre.slice(0, LIMITES.autre) : '',
       statut: ['nsp', 'oral'].includes(r.statut) ? r.statut : null,
       maj: new Date(horloge()).toISOString(),

@@ -96,6 +96,20 @@ describe('réponses', () => {
     assert.equal(q1.statut, null);
   });
 
+  test('refuse deux choix sur une question à choix unique', async () => {
+    const r = await appel('/api/repondre', { id: A.id, jeton: A.jeton, question: 'q2', reponse: { choix: ['Oui, discrète', 'Non'] } });
+    assert.equal(r.code, 400);
+    assert.equal(r.corps.erreur, 'choix');
+    const un = await appel('/api/repondre', { id: A.id, jeton: A.jeton, question: 'q2', reponse: { choix: ['Non'] } });
+    assert.equal(un.code, 200);
+  });
+
+  test('le tutoiement choisi à la publication est transmis à la page', async () => {
+    assert.equal((await appel('/api/ouvrir', { id: A.id, jeton: A.jeton })).corps.tutoiement, false);
+    const T = await stockage.publier({ fichier: join(EXEMPLES, 'exemple.md'), client: 'client-tu', maintenant, tutoiement: true });
+    assert.equal((await appel('/api/ouvrir', { id: T.id, jeton: T.jeton })).corps.tutoiement, true);
+  });
+
   test('refuse une question inconnue', async () => {
     assert.equal((await appel('/api/repondre', { id: A.id, jeton: A.jeton, question: 'q99', reponse: {} })).code, 400);
   });

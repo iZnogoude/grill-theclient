@@ -81,3 +81,17 @@ test('une question à cases cochées sans commentaire n\'est pas marquée « san
   assert.match(q1, /> _\(cases cochées ci-dessus\)_/);
   assert.doesNotMatch(q1, /sans réponse/);
 });
+
+test('« ( ) » annonce une question à choix unique, « [ ] » à choix multiples', () => {
+  const [q1, q2] = lire(md).questions;
+  assert.equal(q1.unique, false);
+  assert.equal(q2.unique, true);
+  assert.deepEqual(q2.choix, ['Oui, discrète', 'Non']);
+  assert.equal(versClient(lire(md)).questions[1].unique, true);
+});
+
+test('réécrit le choix unique retenu avec « (x) »', () => {
+  const sortie = ecrireReponses(md, { q2: { choix: ['Non'] } });
+  assert.match(sortie, /- \( \) Oui, discrète\n- \(x\) Non\n\n> _\(cases cochées ci-dessus\)_/);
+  assert.deepEqual(lire(sortie).questions[1].choix, ['Oui, discrète', 'Non']);
+});

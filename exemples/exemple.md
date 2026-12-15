@@ -27,6 +27,9 @@ _Why this matters: c'est la première chose que verront vos visiteurs._
 
 ### Faut-il une animation à l'ouverture du site ?
 
+- ( ) Oui, discrète
+- ( ) Non
+
 >
 
 ## Contact

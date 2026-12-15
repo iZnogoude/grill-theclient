@@ -8,9 +8,9 @@ import { DONNEES } from '../playwright.config.js';
 const EXEMPLES = fileURLToPath(new URL('../exemples/', import.meta.url));
 const stockage = new Stockage(DONNEES);
 
-async function publier(client = 'client-' + Math.random().toString(36).slice(2, 8)) {
+async function publier(client = 'client-' + Math.random().toString(36).slice(2, 8), tutoiement = false) {
   const charte = { dossier: EXEMPLES, contenu: JSON.parse(await readFile(join(EXEMPLES, 'charte.json'), 'utf8')) };
-  const { id, jeton } = await stockage.publier({ fichier: join(EXEMPLES, 'exemple.md'), client, charte });
+  const { id, jeton } = await stockage.publier({ fichier: join(EXEMPLES, 'exemple.md'), client, charte, tutoiement });
   return { id, jeton, lien: `/q/${id}#${jeton}`, client };
 }
 
@@ -106,4 +106,30 @@ test('aucune erreur dans la console ni requête refusée par la politique de sé
   await page.goto(q.lien);
   await expect(page.getByRole('img', { name: 'La maquette actuelle' })).toBeVisible();
   expect(erreurs).toEqual([]);
+});
+
+test('choix unique : un seul bouton radio retenu', async ({ page }) => {
+  const q = await publier();
+  await page.goto(q.lien);
+  const q2 = page.locator('#q2');
+  await expect(q2.getByText('Choisissez une réponse')).toBeVisible();
+  await q2.getByLabel('Oui, discrète').check();
+  await q2.getByLabel('Non').check();
+  await expect(q2.getByLabel('Oui, discrète')).not.toBeChecked();
+  await expect(page.getByText('Toutes vos réponses sont enregistrées')).toBeVisible();
+  const rep = await stockage.reponses(await stockage.dossier(q.id));
+  expect(rep.q2.choix).toEqual(['Non']);
+});
+
+test('tutoiement : aucun « vous » dans les textes de la page', async ({ page }) => {
+  const q = await publier(undefined, true);
+  await page.goto(q.lien);
+  await expect(page.getByText('Toutes tes réponses sont enregistrées')).toBeVisible();
+  await expect(page.locator('#q1').getByText('Coche ce qui convient (plusieurs réponses possibles)')).toBeVisible();
+  await expect(page.locator('#q2').getByText('Choisis une réponse')).toBeVisible();
+  await page.getByRole('button', { name: "J'ai terminé" }).click();
+  await expect(page.getByRole('heading', { name: 'Envoyer tes réponses ?' })).toBeVisible();
+  // les questions de l'exemple sont au « vous » : on ne regarde que les textes de l'outil
+  const outil = await page.locator('.echeance, [data-etat], legend, dialog h2, dialog > p, dialog > div > p').allInnerTexts();
+  expect(outil.join(' ')).not.toMatch(/\b(vous|vos|votre)\b/i);
 });
