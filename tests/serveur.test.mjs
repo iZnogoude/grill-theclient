@@ -211,3 +211,34 @@ describe('protections', () => {
     }
   });
 });
+
+describe('notification ntfy', () => {
+  test('le titre accentué arrive intact, et le jeton dans l\'en-tête', async () => {
+    const { createServer } = await import('node:http');
+    const recu = [];
+    const faux = createServer((req, res) => {
+      let corps = '';
+      req.on('data', (c) => { corps += c; });
+      req.on('end', () => { recu.push({ url: req.url, entetes: req.headers, corps }); res.end('{}'); });
+    });
+    await new Promise((ok) => faux.listen(0, '127.0.0.1', ok));
+    const ici = creerServeur({ donnees: dossier, horloge: () => maintenant,
+      ntfy: { url: `http://127.0.0.1:${faux.address().port}/notif-questions`, jeton: 'jeton-essai' } });
+    await new Promise((ok) => ici.listen(0, '127.0.0.1', ok));
+    try {
+      const N = await publier('client-ntfy');
+      const r = await fetch(`http://127.0.0.1:${ici.address().port}/api/terminer`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: N.id, jeton: N.jeton }),
+      });
+      assert.equal(r.status, 200);
+      for (let i = 0; i < 50 && !recu.length; i++) await new Promise((ok) => setTimeout(ok, 20));
+      assert.equal(recu.length, 1);
+      const u = new URL(recu[0].url, 'http://x');
+      assert.equal(u.pathname, '/notif-questions');
+      assert.equal(u.searchParams.get('title'), 'Questionnaire terminé');
+      assert.equal(recu[0].entetes.authorization, 'Bearer jeton-essai');
+      assert.ok(Object.values(recu[0].entetes).every((v) => /^[\x20-\x7e]*$/.test(String(v))), 'en-têtes en ASCII seulement');
+      assert.match(recu[0].corps, /client-ntfy a terminé « Votre futur site/);
+    } finally { ici.close(); faux.close(); }
+  });
+});

@@ -132,9 +132,13 @@ export function creerServeur({ donnees, confianceProxy = false, ntfy = null, hor
     const termineLe = new Date(horloge()).toISOString();
     await enSerie(o.meta.id, () => stockage.ecrireMeta(o.dossier, { ...o.meta, etat: 'termine', termineLe }));
     if (ntfy?.url) {
-      fetch(ntfy.url, {
+      // Titre et étiquette dans l'adresse : un en-tête HTTP n'accepte pas les accents (« terminé » arrivait abîmé).
+      const adresse = new URL(ntfy.url);
+      adresse.searchParams.set('title', 'Questionnaire terminé');
+      adresse.searchParams.set('tags', 'clipboard');
+      fetch(adresse, {
         method: 'POST',
-        headers: { Title: 'Questionnaire terminé', Tags: 'clipboard', ...(ntfy.jeton ? { Authorization: `Bearer ${ntfy.jeton}` } : {}) },
+        headers: ntfy.jeton ? { Authorization: `Bearer ${ntfy.jeton}` } : {},
         body: `${o.meta.client} a terminé « ${o.meta.titre} » (${o.meta.id}).`,
       }).then((r) => { if (!r.ok) console.error(`ntfy : refus ${r.status} pour ${o.meta.id}.`); },
         (e) => console.error('ntfy :', e.message));
