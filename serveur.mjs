@@ -133,7 +133,8 @@ export function creerServeur({ donnees, confianceProxy = false, ntfy = null, hor
         method: 'POST',
         headers: { Title: 'Questionnaire terminé', Tags: 'clipboard', ...(ntfy.jeton ? { Authorization: `Bearer ${ntfy.jeton}` } : {}) },
         body: `${o.meta.client} a terminé « ${o.meta.titre} » (${o.meta.id}).`,
-      }).catch((e) => console.error('ntfy :', e.message));
+      }).then((r) => { if (!r.ok) console.error(`ntfy : refus ${r.status} pour ${o.meta.id}.`); },
+        (e) => console.error('ntfy :', e.message));
     }
     envoyer(res, 200, { ok: true, termineLe });
   }
