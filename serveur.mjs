@@ -161,7 +161,7 @@ export function creerServeur({ donnees, confianceProxy = false, ntfy = null, hor
     const ip = (confianceProxy && req.headers['x-real-ip']) || req.socket.remoteAddress || '?';
     const chemin = new URL(req.url, 'http://x').pathname;
     try {
-      if (req.method === 'GET') {
+      if (req.method === 'GET' || req.method === 'HEAD') { // Node n'envoie pas de corps pour HEAD
         if (chemin === '/' || /^\/q\/[a-f0-9]{16}$/.test(chemin)) return await statique(res, 'index.html', 'text/html; charset=utf-8');
         if (chemin === '/app.js') return await statique(res, 'app.js', 'text/javascript; charset=utf-8');
         if (chemin === '/style.css') return await statique(res, 'style.css', 'text/css; charset=utf-8');

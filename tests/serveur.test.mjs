@@ -173,6 +173,13 @@ describe('protections', () => {
     assert.equal(await (await fetch(base + '/robots.txt')).text(), 'User-agent: *\nDisallow: /\n');
   });
 
+  test('HEAD répond comme GET, sans corps', async () => {
+    const r = await fetch(`${base}/q/${A.id}`, { method: 'HEAD' });
+    assert.equal(r.status, 200);
+    assert.equal((await r.text()).length, 0);
+    assert.equal(r.headers.get('x-robots-tag'), 'noindex, nofollow');
+  });
+
   test('bloque une adresse après 20 jetons faux en 10 minutes', async () => {
     const ip = { 'X-Real-IP': '203.0.113.9' };
     for (let i = 0; i < 20; i++) await appel('/api/ouvrir', { id: A.id, jeton: 'y'.repeat(43) }, ip);
