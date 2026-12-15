@@ -73,3 +73,11 @@ test('noms de fichiers d\'image', () => {
   assert.equal(nomImageValide('a/b.png'), false);
   assert.equal(nomImageValide('image.svg'), false);
 });
+
+test('une question à cases cochées sans commentaire n\'est pas marquée « sans réponse »', () => {
+  const sortie = ecrireReponses(md, { q1: { choix: ['La photo de la façade'] } });
+  const q1 = sortie.split('### Faut-il')[0];
+  assert.match(q1, /- \[x\] La photo de la façade/);
+  assert.match(q1, /> _\(cases cochées ci-dessus\)_/);
+  assert.doesNotMatch(q1, /sans réponse/);
+});
