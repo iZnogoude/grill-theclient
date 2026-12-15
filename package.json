@@ -1,0 +1,19 @@
+{
+  "name": "grill-theclient",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Questionnaires clients en ligne, par tours, d'après les skills grill-me et to-questionnaire de Matt Pocock",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "demarrer": "node serveur.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:navigateur": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  },
+  "license": "MIT"
+}
